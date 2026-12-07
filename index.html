@@ -1,0 +1,162 @@
+<!DOCTYPE html>
+<html lang="es" class="is-loading is-night">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Un día con Benito: los álbumes de Bad Bunny, hora por hora</title>
+<meta name="description" content="Los ocho álbumes de Bad Bunny puestos a la hora del día que les toca: del campo al amanecer hasta la madrugada, con canciones y adelantos.">
+<meta property="og:title" content="Un día con Benito">
+<meta property="og:description" content="Ocho álbumes, un solo día. Cada portada sale como el sol a su hora.">
+<meta property="og:image" content="assets/covers/un-verano-sin-ti-600.jpg">
+<link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@100..900&family=Host+Grotesk:ital,wght@0,300..800;1,300..800&display=swap" rel="stylesheet">
+<link rel="preload" as="image" href="assets/covers/debi-tirar-mas-fotos.jpg">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+
+<canvas class="sky" id="sky" aria-hidden="true"></canvas>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <filter id="duotone" color-interpolation-filters="sRGB">
+    <feColorMatrix type="matrix" values="0.2126 0.7152 0.0722 0 0  0.2126 0.7152 0.0722 0 0  0.2126 0.7152 0.0722 0 0  0 0 0 1 0"/>
+    <feComponentTransfer>
+      <feFuncR type="table" tableValues="0.07 0.42 0.93"/>
+      <feFuncG type="table" tableValues="0.05 0.23 0.72"/>
+      <feFuncB type="table" tableValues="0.13 0.30 0.58"/>
+    </feComponentTransfer>
+  </filter>
+</svg>
+<div class="curtain" id="curtain" aria-hidden="true"></div>
+
+<a class="skip" href="#capitulos">Saltar a los álbumes</a>
+
+<div class="horizon" aria-hidden="true">
+  <svg viewBox="0 0 1920 200" preserveAspectRatio="none">
+    <path class="h1" d="M0 120 C 180 60, 320 70, 480 100 S 760 150, 960 110 S 1260 40, 1480 80 S 1760 130, 1920 90 L1920 200 L0 200 Z"/>
+    <path class="h2" d="M0 170 C 220 130, 380 120, 560 150 S 880 190, 1100 160 S 1420 110, 1640 140 S 1840 175, 1920 160 L1920 200 L0 200 Z"/>
+  </svg>
+</div>
+
+<div class="topfade" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div>
+
+<header class="corner corner--tl">
+  <a class="brand" href="#inicio">Un día con Benito</a>
+  <span class="brand__sub">ocho álbumes de Bad Bunny</span>
+</header>
+<div class="corner corner--tr">
+  <button class="ui-btn" id="indexBtn" type="button" aria-expanded="false" aria-controls="indexMenu">Índice</button>
+</div>
+<div class="corner corner--bl">
+  <span class="clock__bg" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
+  <p class="clock" id="clock">4:30 a. m.</p>
+  <p class="clock__word" id="clockWord">madrugada</p>
+</div>
+<div class="corner corner--br">
+  <p class="hint" id="hint">Bajá para que pase el día</p>
+</div>
+
+<nav class="index" id="indexMenu" hidden aria-label="Álbumes por hora">
+  <div class="index__in wrap">
+    <p class="index__head">Un día entero, ocho álbumes</p>
+    <ol class="index__list" id="indexList"></ol>
+    <button class="ui-btn index__close" id="indexClose" type="button">Cerrar</button>
+  </div>
+</nav>
+
+<main>
+  <section class="hero" id="inicio">
+    <div class="hero__stage">
+      <img class="hero__photo" id="heroPhoto" src="assets/benito.jpg" alt="Bad Bunny en 2019, retrato de Glenn Francis" width="1300" height="1967" fetchpriority="high">
+      <div class="wrap hero__in">
+        <h1 class="hero__title">
+          <span class="line"><span>Un día</span></span>
+          <span class="line"><span>entero con</span></span>
+          <span class="line"><span>Bad Bunny</span></span>
+        </h1>
+        <p class="hero__lead line"><span>Ocho álbumes puestos a la hora que les toca: el campo al amanecer, la playa a mediodía, el perreo de noche y la madrugada. Bajá y dejá que pase el día.</span></p>
+        <p class="hero__sig line"><span><svg class="sig" viewBox="0 0 300 241" role="img" aria-label="Firma de Bad Bunny"><g transform="translate(0.000000,241.000000) scale(0.050000,-0.050000)" fill="currentColor" stroke="none"><path d="M4115 4115 c-91 -79 -265 -237 -388 -349 -177 -162 -243 -210 -316
+-230 -64 -17 -89 -33 -81 -52 5 -15 10 -49 10 -76 0 -63 36 -62 52 2 7 31 27
+50 49 50 20 0 42 8 48 18 24 39 863 292 1236 372 171 38 216 83 60 61 -153
+-21 -680 -150 -881 -215 -103 -33 -190 -56 -195 -52 -9 9 580 542 611 553 32
+10 23 63 -10 63 -16 0 -104 -65 -195 -145z"/>
+<path d="M1335 4111 c-145 -88 -460 -325 -481 -362 -9 -16 -27 -29 -40 -29
+-14 0 -96 -64 -184 -142 -88 -78 -203 -174 -255 -212 -92 -68 -123 -126 -68
+-126 15 0 112 74 217 165 437 380 555 472 825 640 201 124 201 102 0 -197
+-176 -262 -204 -292 -232 -242 -35 62 -58 37 -44 -47 10 -65 4 -93 -30 -140
+-52 -70 -55 -119 -8 -119 32 0 35 -26 35 -263 0 -193 7 -266 25 -272 40 -13
+30 -49 -47 -165 -192 -291 -408 -693 -408 -761 0 -83 44 -31 149 176 182 360
+332 589 400 611 32 11 203 101 380 199 990 553 1265 622 856 215 -291 -288
+-634 -545 -596 -445 43 111 58 206 37 227 -34 34 -66 3 -66 -64 0 -33 -33
+-139 -72 -234 -109 -260 -168 -443 -168 -518 0 -93 34 -82 60 19 66 255 189
+525 218 478 13 -21 39 -15 124 28 317 161 858 343 858 290 0 -45 -511 -530
+-1140 -1081 -260 -228 -540 -529 -540 -582 0 -49 63 2 287 230 134 136 294
+291 355 345 918 793 1213 1106 1086 1155 -88 34 -373 -39 -595 -152 -114 -58
+-115 -25 -2 68 615 512 564 741 -94 415 -166 -83 -800 -430 -915 -503 -74 -45
+-68 2 14 128 324 498 329 911 9 696 -63 -42 -118 -73 -123 -69 -8 9 -11 4 183
+261 304 402 300 566 -10 379z m119 -670 c-20 -166 -275 -709 -314 -668 -9 9
+-11 146 -5 304 l11 287 112 88 c158 124 211 121 196 -11z"/>
+<path d="M2225 3664 c-81 -31 -109 -81 -38 -68 44 8 42 -1 -17 -87 -74 -110
+-36 -129 54 -27 180 204 180 251 1 182z"/>
+<path d="M1940 3570 c-20 -60 -36 -73 -112 -92 -97 -25 -122 -78 -36 -78 45 0
+51 -6 39 -45 -51 -164 -16 -193 41 -34 58 160 112 181 136 53 17 -94 70 -165
+71 -96 1 26 -9 82 -22 125 -21 69 -19 81 15 107 37 29 37 30 -6 42 -25 7 -50
+29 -57 50 -18 58 -43 46 -69 -32z"/>
+<path d="M3244 3316 c-27 -27 -33 -116 -7 -116 14 0 32 28 79 125 12 24 -46
+17 -72 -9z"/>
+<path d="M5360 3127 c-226 -33 -532 -123 -940 -278 -497 -188 -621 -228 -723
+-233 l-107 -6 0 90 c0 114 -45 117 -219 12 -134 -81 -154 -80 -93 5 53 74 53
+103 2 103 -22 0 -40 -8 -40 -17 0 -23 -291 -263 -319 -263 -30 0 66 183 141
+269 55 63 58 72 27 84 -42 16 -100 -50 -189 -216 -122 -228 -33 -292 165 -119
+61 54 73 58 95 32 37 -44 73 -37 211 40 147 82 149 82 149 29 0 -184 141 -173
+713 52 778 306 1287 433 1287 320 0 -59 -417 -693 -1229 -1871 -156 -226 -319
+-467 -362 -536 -43 -70 -108 -166 -144 -214 -36 -48 -65 -108 -64 -134 0 -45
+1 -45 30 -7 16 21 29 51 29 67 0 15 17 43 39 61 33 28 254 339 678 953 60 88
+197 286 304 440 762 1102 854 1269 728 1327 -51 23 -73 24 -169 10z"/></g></svg></span></p>
+      </div>
+    </div>
+  </section>
+
+  <div id="capitulos"></div>
+</main>
+
+<footer class="finale" id="manana">
+  <div class="finale__stage">
+    <div class="wrap finale__in">
+      <p class="finale__title">Y mañana, otra vez.</p>
+      <nav class="day" id="finaleDay" aria-label="Repetir el día: los ocho álbumes por hora"></nav>
+      <div class="finale__small">
+        <p>Hecha con mucho amor por <a class="link" href="https://linktr.ee/heyitsfrederic" target="_blank" rel="noopener">Frederic Jasmin</a>, de Cahuita, Limón, Costa Rica. Fan desde siempre.</p>
+        <p>Página de fan sin relación con Bad Bunny ni con Rimas Entertainment. Las portadas y los adelantos de 30 segundos vienen de Apple Music a través de la API pública de iTunes. La foto de la portada es de <a class="link" href="https://commons.wikimedia.org/wiki/File:Bad_Bunny_2019_by_Glenn_Francis_(cropped).jpg" target="_blank" rel="noopener">Glenn Francis</a> (2019, CC BY-SA 4.0, vía Wikimedia Commons) y la firma viene de Wikimedia Commons (dominio público).</p>
+        <p><a class="link" href="#inicio">Volver al amanecer</a></p>
+      </div>
+    </div>
+  </div>
+</footer>
+
+<div class="player" id="player" aria-live="polite">
+  <div class="player__bar" id="playerBar"></div>
+  <div class="player__cover"><img class="player__thumb" id="playerThumb" alt=""><span class="player__eq" aria-hidden="true"><i></i><i></i><i></i></span></div>
+  <div class="player__text">
+    <div class="player__track" id="playerTrack"></div>
+    <div class="player__album" id="playerAlbum"></div>
+  </div>
+  <button class="player__btn" id="playerToggle" type="button" aria-label="Pausar">
+    <svg class="ico ico--pause" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="4" width="5" height="16"/><rect x="14" y="4" width="5" height="16"/></svg>
+    <svg class="ico ico--play" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 4l14 8-14 8z"/></svg>
+  </button>
+  <button class="player__btn" id="playerClose" type="button" aria-label="Cerrar reproductor">
+    <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l14 14M19 5L5 19" stroke="currentColor" stroke-width="2.4" fill="none"/></svg>
+  </button>
+</div>
+<audio id="audio" preload="none"></audio>
+
+<script src="https://cdn.jsdelivr.net/npm/gsap@3.13.0/dist/gsap.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/gsap@3.13.0/dist/ScrollTrigger.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/lenis@1.3.1/dist/lenis.min.js"></script>
+<script src="js/data.js"></script>
+<script src="js/sky.js"></script>
+<script src="js/main.js"></script>
+</body>
+</html>
