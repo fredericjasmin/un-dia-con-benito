@@ -132,10 +132,10 @@ html.has-player .corner--bl, html.has-player .corner--br { translate: 0 -84px; }
   position: fixed; inset: 0; z-index: 46; /* por encima del reloj (45) y del reproductor (44) */
   background: var(--ink); color: var(--paper);
   overflow: auto;
-  display: grid; align-content: center;
+  display: grid; align-content: safe center; /* centrado, pero si la lista no cabe arranca arriba y se puede bajar */
 }
 .index[hidden] { display: none; }
-.index__in { width: 100%; padding-block: 120px 80px; }
+.index__in { width: 100%; padding-block: 110px 60px; }
 .index__head { font-size: 14px; opacity: .7; margin-bottom: 24px; }
 .index__list { list-style: none; margin: 0; padding: 0; }
 .index__list li + li { margin-top: 2px; }
@@ -150,7 +150,8 @@ html.has-player .corner--bl, html.has-player .corner--br { translate: 0 -84px; }
 .index__link span { background: linear-gradient(currentColor 0 0) left bottom / 0% 2px no-repeat; transition: background-size .45s var(--ease); padding-bottom: .08em; }
 @media (hover: hover) { .index__link:hover span { background-size: 100% 2px; } }
 .index__link:focus-visible span { background-size: 100% 2px; }
-.index__close { margin-top: 40px; font-size: 14px; }
+/* "Cerrar" va fijo en la misma esquina que "Índice": siempre a la vista, también con la lista larga del teléfono */
+.index__close { position: fixed; top: 22px; right: var(--edge); font-size: 14px; }
 
 /* Portada */
 .hero { position: relative; z-index: 1; height: 180svh; }
@@ -309,9 +310,12 @@ html.no-gl .chapter, html.no-gl .hero, html.no-gl .finale { background: linear-g
   /* En teléfonos la marca se parte en dos líneas para no tocar el reloj del centro */
   .brand { max-width: 5.6em; line-height: 1.15; }
   .topfade { height: 110px; }
-  .hero__photo { left: 0; right: 0; width: 100%; height: 56%; object-position: 50% 16%;
-    -webkit-mask-image: linear-gradient(to bottom, transparent 0, #000 14%, #000 48%, transparent 86%);
-    mask-image: linear-gradient(to bottom, transparent 0, #000 14%, #000 48%, transparent 86%); }
+  /* En teléfonos el reloj ya va arriba, así que el texto baja y deja la cara libre */
+  .hero__photo { left: 0; right: 0; width: 100%; height: 50%; object-position: 50% 16%;
+    -webkit-mask-image: linear-gradient(to bottom, transparent 0, #000 14%, #000 52%, transparent 88%);
+    mask-image: linear-gradient(to bottom, transparent 0, #000 14%, #000 52%, transparent 88%); }
+  .hero__title { font-size: min(var(--t-mega), 11.5svh); margin-bottom: 16px; }
+  .hero__lead { font-size: 1rem; }
   .sig { width: 96px; }
   .brand__sub { display: none; }
   .hint { display: none; }
@@ -325,7 +329,8 @@ html.no-gl .chapter, html.no-gl .hero, html.no-gl .finale { background: linear-g
   .day__item img { width: 52px; height: 52px; }
   :root { --horizon: 7vh; }
   .chapter__pin { height: 200svh; }
-  .hero__in { padding-bottom: calc(var(--horizon) + 70px); }
+  .hero__in { padding-bottom: calc(var(--horizon) + 22px); }
+  .index__in { padding-block: 80px 40px; }
   .index__link { grid-template-columns: 40px 1fr; gap: 6px 14px; }
   .index__link img { width: 40px; height: 40px; grid-row: 1 / 3; }
   .index__link small { grid-column: 2; }

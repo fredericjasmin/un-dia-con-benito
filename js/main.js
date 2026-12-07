@@ -163,9 +163,10 @@
     else {
       const s = Sky.sunPos(T);
       // En teléfonos la lista ocupa todo el ancho: el sol o la luna se van arriba, detrás de la banda desenfocada
-      const narrow = innerWidth < 900 && html.classList.contains("has-scrolled");
-      state.target.x = s.x; state.target.y = narrow ? Math.max(s.y, 0.95) : s.y;
-      state.wantDisc = narrow ? 0.5 : 1; state.fade = narrow ? 0.6 : 1;
+      const narrow = innerWidth < 900 && scrollY > 80;
+      // (arriba a la derecha, justo debajo de la banda, no escondido detrás de ella)
+      state.target.x = narrow ? Math.max(s.x, 0.84) : s.x; state.target.y = narrow ? Math.max(s.y, 0.9) : s.y;
+      state.wantDisc = narrow ? 0.7 : 1; state.fade = narrow ? 0.6 : 1;
     }
   }
   let lastTick = 0;
@@ -296,13 +297,24 @@
   }
   indexBtn.addEventListener("click", () => (indexMenu.hidden ? openIndex() : closeIndex()));
   indexClose.addEventListener("click", closeIndex);
+  // Ir a un capítulo: no al borde de la sección (ahí la portada todavía no salió), sino al punto
+  // del tramo donde la portada ya está posada y el texto a la vista.
+  function chapterY(target) {
+    const pin = target.querySelector(".chapter__pin");
+    if (!pin) return target.getBoundingClientRect().top + scrollY;
+    const top = pin.getBoundingClientRect().top + scrollY;
+    return top + Math.max(0, pin.offsetHeight - innerHeight) * 0.62;
+  }
+  function goTo(target) {
+    const y = chapterY(target);
+    if (lenis) lenis.scrollTo(y, { duration: 1.6 }); else scrollTo(0, y);
+  }
   indexMenu.addEventListener("click", (e) => {
     const b = e.target.closest(".index__link");
     if (!b) return;
     const target = document.getElementById(b.dataset.target);
     closeIndex();
-    const y = target.getBoundingClientRect().top + scrollY + innerHeight * 0.9;
-    if (lenis) lenis.scrollTo(y, { duration: 1.6 }); else scrollTo(0, y);
+    goTo(target);
   });
   document.addEventListener("keydown", (e) => {
     if (e.key === "Escape" && !indexMenu.hidden) closeIndex();
@@ -316,7 +328,8 @@
     const t = document.querySelector(a.getAttribute("href"));
     if (!t) return;
     e.preventDefault();
-    if (lenis) lenis.scrollTo(t, { duration: 1.6 }); else t.scrollIntoView();
+    if (t.classList.contains("chapter")) goTo(t);
+    else if (lenis) lenis.scrollTo(t, { duration: 1.6 }); else t.scrollIntoView();
   }));
 
   // Reproductor de adelantos
