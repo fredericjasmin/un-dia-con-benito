@@ -72,7 +72,7 @@
   // Scroll suave sobre el reloj de GSAP
   let lenis = null;
   if (!reduce && window.Lenis) {
-    lenis = new Lenis({ autoRaf: false, lerp: 0.09 });
+    lenis = new Lenis({ autoRaf: false, lerp: 0.075, wheelMultiplier: 0.85 });
     lenis.on("scroll", ScrollTrigger.update);
     gsap.ticker.add((t) => lenis.raf(t * 1000));
   }
@@ -128,9 +128,9 @@
       const top = half + 32, bottom = H - horizonPx - half - 20;
       cyFinal = Math.max(top, Math.min(bottom, mid));
     }
-    const rise = smooth(p / 0.55);
+    const rise = smooth(p / 0.5);
     // Al final del tramo la portada y el texto se desvanecen: el escenario se suelta vacío, sin corte
-    const out = reduce ? 0 : smooth((p - 0.84) / 0.16);
+    const out = reduce ? 0 : smooth((p - 0.86) / 0.14);
     // En pantallas angostas la portada no cruza el texto: aparece en su sitio, de abajo a arriba apenas, y se aclara
     const cy = (narrow ? cyFinal + (1 - rise) * 70 : lerp(H + half + 24, cyFinal, rise)) + bob * rise - out * 48;
     const rot = (1 - rise) * (side === "left" ? -6 : 6) * (narrow ? 0.5 : 1);
@@ -147,9 +147,14 @@
     state.target.y = lerp(arcNow.y, cyN, rise);
     state.wantDisc = 1 - rise;
   }
-  let tSync = null; // tween que lleva la hora a la del scroll real al cargar (recarga a mitad de página)
-  function setT(T, fromSync) {
-    if (!fromSync && tSync) { tSync.kill(); tSync = null; }
+  // El scroll solo fija la hora objetivo; la hora que se ve la persigue con un retraso suave en cada cuadro.
+  // Así un deslizamiento rápido del dedo o de la rueda nunca hace saltar el cielo, el reloj ni la portada.
+  let Tgoal = null;
+  function setT(T) {
+    Tgoal = T;
+    if (reduce || html.classList.contains("is-loading")) applyT(T);
+  }
+  function applyT(T) {
     state.T = T;
     const txt = fmtHour(T);
     if (txt !== clockText) { clockText = txt; clock.textContent = txt; }
@@ -175,7 +180,17 @@
     state.time = t;
     mouse.x += (mouse.tx - mouse.x) * 0.05; mouse.y += (mouse.ty - mouse.y) * 0.05;
     // Flotación suave de la portada ya posada
-    if (activeCover && !reduce) { activeCover.bob = Math.sin(t * 0.8) * 5; if (activeCover.st) activeCover.p = activeCover.st.progress; placeCover(state.T); }
+    const kS = reduce ? 1 : 1 - Math.exp(-dt * 5);
+    if (Tgoal !== null && Tgoal !== state.T) {
+      // Cerca del objetivo encaja exacto, así el reloj no se queda en 11:29 cuando la hora es 11:30
+      const d = Tgoal - state.T;
+      applyT(Math.abs(d) < 0.01 ? Tgoal : state.T + d * kS);
+    }
+    if (activeCover && !reduce) {
+      activeCover.bob = Math.sin(t * 0.8) * 5;
+      if (activeCover.st) activeCover.p += (activeCover.st.progress - activeCover.p) * kS;
+      placeCover(state.T);
+    }
     // El sol nunca salta: persigue su objetivo con un retraso corto
     const k = reduce ? 1 : 1 - Math.exp(-dt * 4.5);
     state.sun.x += (state.target.x - state.sun.x) * k;
@@ -220,7 +235,7 @@
     prevT = a.hour;
     const tl = reveal(sec.querySelector(".stage__text"));
     const cover = { el: sun, stage, side, hour: to, p: 0 };
-    const activate = (p) => { cover.p = p; activeCover = cover; };
+    const activate = (p) => { if (reduce) cover.p = p; activeCover = cover; };
     gsap.set(sun, { autoAlpha: 0 });
     // Antes del tramo (mientras la lista anterior pasa) la hora se queda quieta; la portada solo
     // existe mientras su tramo está activo, así el sol del cielo y la portada nunca se pisan.
@@ -231,7 +246,10 @@
     });
     cover.st = ScrollTrigger.create({
       trigger: pin, start: "top top", end: "bottom bottom",
-      onEnter: (s) => activate(s.progress), onEnterBack: (s) => activate(s.progress),
+      // Al entrar la portada arranca desde su extremo (abajo si se baja, posada si se sube) y el ticker la
+      // lleva suave hasta el progreso real: aunque el scroll entre de golpe, nunca aparece ya ubicada.
+      onEnter: (s) => { if (activeCover !== cover && !reduce) cover.p = 0; activate(s.progress); },
+      onEnterBack: (s) => { if (activeCover !== cover && !reduce) cover.p = 1; activate(s.progress); },
       onLeave: () => { if (activeCover === cover) activeCover = null; setT(to); },
       onLeaveBack: () => { if (activeCover === cover) activeCover = null; setT(from); },
       onUpdate: (s) => { activate(s.progress); setT(lerp(from, to, smooth(s.progress / 0.55))); },
@@ -267,8 +285,7 @@
   Promise.all([ready, new Promise((r) => count.eventCallback("onComplete", r))]).then(() => {
     ScrollTrigger.refresh();
     const target = currentT();
-    if (Math.abs(target - state.T) < 0.02 || reduce) setT(target);
-    else { const o = { T: state.T }; tSync = gsap.to(o, { T: target, duration: 0.9, ease: "power2.inOut", onUpdate: () => setT(o.T, true), onComplete: () => { tSync = null; } }); }
+    if (reduce) applyT(target); Tgoal = target; // el retraso suave del ticker la lleva hasta ahí
     gsap.timeline()
       .to("#curtain", { autoAlpha: 0, duration: reduce ? 0.2 : 1.1, ease: "expo.inOut" })
       .add(() => { html.classList.remove("is-loading"); }, reduce ? 0 : "-=0.6")

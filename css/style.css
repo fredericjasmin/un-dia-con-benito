@@ -191,7 +191,7 @@ html.is-loading .hero__photo { opacity: 0; }
 /* Capítulos */
 .chapter { position: relative; z-index: 1; }
 html.no-gl .chapter, html.no-gl .hero, html.no-gl .finale { background: linear-gradient(to bottom, var(--sky-top), var(--sky-hor)); }
-.chapter__pin { height: 220svh; }
+.chapter__pin { height: 300svh; }
 .stage {
   position: sticky; top: 0; height: 100svh; overflow: clip;
   display: grid;
@@ -334,7 +334,7 @@ html.no-gl .chapter, html.no-gl .hero, html.no-gl .finale { background: linear-g
   .track__play { grid-template-columns: 2.6em minmax(0, 1fr) auto; }
   .day__item img { width: 52px; height: 52px; }
   :root { --horizon: 7vh; }
-  .chapter__pin { height: 200svh; }
+  .chapter__pin { height: 290svh; }
   .hero__in { padding-bottom: calc(var(--horizon) + 22px); }
   .index__in { padding-block: 80px 40px; }
   .index__link { grid-template-columns: 40px 1fr; gap: 6px 14px; }
