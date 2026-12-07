@@ -147,7 +147,7 @@ html.has-player .corner--bl, html.has-player .corner--br { translate: 0 -84px; }
 }
 .index__link img { width: 44px; height: 44px; border-radius: 4px; object-fit: cover; }
 .index__link small { font-family: var(--f-text); font-weight: 500; font-size: 14px; opacity: .7; font-variant-numeric: tabular-nums; letter-spacing: 0; }
-.index__link span { background: linear-gradient(currentColor 0 0) left bottom / 0% 2px no-repeat; transition: background-size .45s var(--ease); padding-bottom: .08em; }
+.index__link span { justify-self: start; background: linear-gradient(currentColor 0 0) left bottom / 0% 2px no-repeat; transition: background-size .45s var(--ease); padding-bottom: .08em; }
 @media (hover: hover) { .index__link:hover span { background-size: 100% 2px; } }
 .index__link:focus-visible span { background-size: 100% 2px; }
 /* "Cerrar" va fijo en la misma esquina que "Índice": siempre a la vista, también con la lista larga del teléfono */
