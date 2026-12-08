@@ -81,7 +81,8 @@
   const canvas = document.getElementById("sky");
   const glOn = !reduce && Sky.init(canvas);
   if (!glOn) html.classList.add("no-gl");
-  const state = { T: 4.5, sun: { x: 0.88, y: 0.06 }, target: { x: 0.88, y: 0.06 }, glow: 1, pulse: 0, time: 0, size: 0.5, disc: 1, wantDisc: 1 };
+  const state = { T: 4.5, sun: { x: 0.9, y: 0 }, target: { x: 0.9, y: 0 }, glow: 0.34, wantGlow: 0.34, vis: 0, wantVis: 0, pulse: 0, time: 0,
+    cov: { x: 0.5, y: 0.5 }, covGlow: 0, wantCov: 0 };
   const mouse = { x: 0, y: 0, tx: 0, ty: 0 };
   if (!touch) addEventListener("pointermove", (e) => { mouse.tx = e.clientX / innerWidth - 0.5; mouse.ty = e.clientY / innerHeight - 0.5; }, { passive: true });
 
@@ -93,6 +94,12 @@
   let activeCover = null; // { el, stage, side, p }
   // Dónde se posa cada portada: su propia columna (nunca sobre el texto) y una altura
   // que sale del arco solar: baja al amanecer y al atardecer, alta al mediodía y a medianoche.
+  // Distancia de un elemento al borde de arriba del escenario, ignorando transformaciones
+  function offTop(el, stage, r) {
+    let y = 0, n = el;
+    while (n && n !== stage) { y += n.offsetTop; n = n.offsetParent; }
+    return n === stage ? y : el.getBoundingClientRect().top - r.top;
+  }
   function placeCover(T) {
     if (!activeCover) return;
     const { el, stage, side, p } = activeCover;
@@ -103,11 +110,11 @@
     const narrow = innerWidth < 900;
     const horizonPx = H * (narrow ? 0.07 : 0.10);
     let cx, cyFinal;
-    const bob = activeCover.bob || 0;
     if (narrow) {
       cx = W / 2;
       const text = stage.querySelector(".stage__text");
-      const tTop = text ? text.getBoundingClientRect().top - r.top : H * 0.6;
+      // Posición del texto sin sus animaciones: si no, la portada sube y baja siguiendo al texto
+      const tTop = text ? offTop(text, stage, r) : H * 0.6;
       const top = 96 + half, bottom = tTop - 16 - half;
       cyFinal = Math.max(top, Math.min(bottom, H * 0.38));
     } else {
@@ -122,8 +129,8 @@
       const kids = text ? text.children : [];
       let mid = H / 2;
       if (kids.length) {
-        const t0 = kids[0].getBoundingClientRect().top, b0 = kids[kids.length - 1].getBoundingClientRect().bottom;
-        mid = (t0 + b0) / 2 - r.top;
+        const last = kids[kids.length - 1];
+        mid = (offTop(kids[0], stage, r) + offTop(last, stage, r) + last.offsetHeight) / 2;
       }
       const top = half + 32, bottom = H - horizonPx - half - 20;
       cyFinal = Math.max(top, Math.min(bottom, mid));
@@ -132,20 +139,28 @@
     // Al final del tramo la portada y el texto se desvanecen: el escenario se suelta vacío, sin corte
     const out = reduce ? 0 : smooth((p - 0.86) / 0.14);
     // En pantallas angostas la portada no cruza el texto: aparece en su sitio, de abajo a arriba apenas, y se aclara
-    const cy = (narrow ? cyFinal + (1 - rise) * 70 : lerp(H + half + 24, cyFinal, rise)) + bob * rise - out * 48;
+    const cy = (narrow ? cyFinal + (1 - rise) * 70 : lerp(H + half + 24, cyFinal, rise)) - out * 20;
     const rot = (1 - rise) * (side === "left" ? -6 : 6) * (narrow ? 0.5 : 1);
     const blur = reduce ? 0 : Math.round((1 - rise) * 22 * 10) / 10;
     const alpha = (narrow ? smooth(rise * 1.6) : 1) * (1 - out);
     gsap.set(el, { x: cx, y: cy, xPercent: -50, yPercent: -50, rotate: rot, autoAlpha: alpha, filter: blur > 0.2 ? `blur(${blur}px)` : "none" });
     const textEl = stage.querySelector(".stage__text");
     if (textEl) gsap.set(textEl, { autoAlpha: 1 - out, y: -out * 24 });
-    state.fade = 1 - out * 0.9;
-    // El sol baja del cielo al punto por donde sale la portada y se funde con ella
-    const arcNow = Sky.sunPos(T);
-    const cxN = (r.left + cx) / innerWidth, cyN = 1 - (r.top + cy) / innerHeight;
-    state.target.x = lerp(arcNow.x, cxN, rise);
-    state.target.y = lerp(arcNow.y, cyN, rise);
-    state.wantDisc = 1 - rise;
+    // La portada trae su propia luz, que nace y se apaga con ella. El sol sigue su camino en el cielo.
+    state.cov.x = (r.left + cx) / innerWidth;
+    state.cov.y = 1 - (r.top + cy) / innerHeight;
+    state.wantCov = rise * (1 - out);
+  }
+  // Dónde está el sol o la luna a una hora: su arco real. En teléfonos el arco se aplana en la franja
+  // de arriba, justo bajo la barra, para no quedar detrás de la lista de canciones.
+  function celestial(T) {
+    const s = Sky.sunPos(T);
+    const vis = smooth(clamp(s.y / 0.16, 0, 1)); // 0 bajo el horizonte, 1 ya alto
+    if (innerWidth < 900) {
+      const alt = clamp(s.y / 0.79, 0, 1);
+      return { x: clamp(s.x, 0.18, 0.86), y: 0.74 + 0.12 * alt, vis, night: s.night };
+    }
+    return { x: s.x, y: s.y, vis, night: s.night };
   }
   // El scroll solo fija la hora objetivo; la hora que se ve la persigue con un retraso suave en cada cuadro.
   // Así un deslizamiento rápido del dedo o de la rueda nunca hace saltar el cielo, el reloj ni la portada.
@@ -161,25 +176,16 @@
     const w = periodOf(T);
     if (w !== wordText) { wordText = w; clockWord.textContent = w; }
     html.classList.toggle("is-night", Sky.colorsAt(T).dark > 0.5);
-    const night = Sky.sunPos(T).night;
-    const want = activeCover ? { size: 1, glow: night ? 0.75 : 1 } : { size: 0.24, glow: night ? 0.26 : 0.5 };
-    if (want.size !== state.wantSize) { state.wantSize = want.size; gsap.to(state, { size: want.size, glow: want.glow, duration: 0.9, ease: "power2.out", overwrite: "auto" }); }
+    const c = celestial(T);
+    state.target.x = c.x; state.target.y = c.y; state.wantVis = c.vis;
+    state.wantGlow = c.night ? 0.34 : 0.62;
     if (activeCover) placeCover(T);
-    else {
-      const s = Sky.sunPos(T);
-      // En teléfonos la lista ocupa todo el ancho: el sol o la luna se van arriba, detrás de la banda desenfocada
-      const narrow = innerWidth < 900 && scrollY > 80;
-      // (arriba a la derecha, justo debajo de la banda, no escondido detrás de ella)
-      state.target.x = narrow ? Math.max(s.x, 0.84) : s.x; state.target.y = narrow ? Math.max(s.y, 0.9) : s.y;
-      state.wantDisc = narrow ? 0.7 : 1; state.fade = narrow ? 0.6 : 1;
-    }
   }
   let lastTick = 0;
   gsap.ticker.add((t) => {
     const dt = Math.min(0.1, t - lastTick || 0.016); lastTick = t;
     state.time = t;
     mouse.x += (mouse.tx - mouse.x) * 0.05; mouse.y += (mouse.ty - mouse.y) * 0.05;
-    // Flotación suave de la portada ya posada
     const kS = reduce ? 1 : 1 - Math.exp(-dt * 5);
     if (Tgoal !== null && Tgoal !== state.T) {
       // Cerca del objetivo encaja exacto, así el reloj no se queda en 11:29 cuando la hora es 11:30
@@ -187,20 +193,22 @@
       applyT(Math.abs(d) < 0.01 ? Tgoal : state.T + d * kS);
     }
     if (activeCover && !reduce) {
-      activeCover.bob = Math.sin(t * 0.8) * 5;
       if (activeCover.st) activeCover.p += (activeCover.st.progress - activeCover.p) * kS;
       placeCover(state.T);
     }
-    // El sol nunca salta: persigue su objetivo con un retraso corto
-    const k = reduce ? 1 : 1 - Math.exp(-dt * 4.5);
+    if (!activeCover) state.wantCov = 0;
+    // Todo lo del cielo se acerca a su objetivo con el mismo retraso suave: nada salta
+    const k = reduce ? 1 : 1 - Math.exp(-dt * 4);
     state.sun.x += (state.target.x - state.sun.x) * k;
     state.sun.y += (state.target.y - state.sun.y) * k;
-    state.disc += (state.wantDisc - state.disc) * k;
-    // Mientras viaja lejos, la luz baja; al llegar vuelve. Así un cambio de fuente nunca se ve como un salto
-    const dist = Math.hypot(state.target.x - state.sun.x, state.target.y - state.sun.y);
-    const travel = 1 - Math.min(0.85, dist * 5);
-    const glow = state.glow * (state.fade == null ? 1 : state.fade) * travel;
-    if (glOn) Sky.render({ T: state.T, sun: { x: state.sun.x + mouse.x * 0.02, y: state.sun.y - mouse.y * 0.02 }, glow, pulse: state.pulse, time: t, size: state.size, disc: state.disc * travel });
+    state.vis += (state.wantVis - state.vis) * k;
+    state.glow += (state.wantGlow - state.glow) * k;
+    state.covGlow += (state.wantCov * (Sky.sunPos(state.T).night ? 0.75 : 1) - state.covGlow) * k;
+    // Con una portada en escena el sol se atenúa y manda la luz de la portada.
+    // En teléfonos, durante las listas, también baja para no competir con el texto.
+    const listDim = innerWidth < 900 && !activeCover && scrollY > 80 ? 0.6 : 1;
+    const sunMul = (1 - 0.7 * state.covGlow) * listDim;
+    if (glOn) Sky.render({ T: state.T, sun: { x: state.sun.x + mouse.x * 0.02, y: state.sun.y - mouse.y * 0.02 }, glow: state.glow * sunMul, pulse: state.pulse, time: t, size: 0.3, disc: sunMul, vis: state.vis, cov: state.cov, covGlow: state.covGlow });
   });
 
   // Revelado de líneas

@@ -46,8 +46,10 @@ window.Sky = (function () {
     else { night = true; const hh = h < 6 ? h + 24 : h; f = Math.max(0, Math.min(1, (hh - 19) / 10)); }
     // De día el sol cruza de izquierda (este) a derecha (oeste), saliendo a la derecha del reloj.
     // De noche la luna se queda en la mitad derecha, lejos de las listas de canciones.
+    // La altura empieza y termina un poco bajo el horizonte: el sol se pone y la luna sale sin verse,
+    // así el cambio de uno a otro nunca aparece como un salto.
     const x = night ? 0.62 + 0.28 * f : 0.34 + 0.46 * f;
-    return { x, y: 0.07 + 0.72 * Math.sin(Math.PI * f), night };
+    return { x, y: -0.04 + 0.83 * Math.sin(Math.PI * f), night };
   }
 
   const VERT = `attribute vec2 p; varying vec2 vUv; void main(){ vUv = p * 0.5 + 0.5; gl_Position = vec4(p, 0.0, 1.0); }`;
@@ -56,7 +58,8 @@ precision mediump float;
 varying vec2 vUv;
 uniform vec2 uRes; uniform float uTime;
 uniform vec3 uTop, uHor, uSunC; uniform vec2 uSun;
-uniform float uStars, uGlow, uDark, uPulse, uSize, uDisc;
+uniform float uStars, uGlow, uDark, uPulse, uSize, uDisc, uVis;
+uniform vec2 uCov; uniform float uCovGlow;
 float hash(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
 float noise(vec2 p){ vec2 i = floor(p), f = fract(p); vec2 u = f*f*(3.0-2.0*f);
   return mix(mix(hash(i), hash(i+vec2(1,0)), u.x), mix(hash(i+vec2(0,1)), hash(i+vec2(1,1)), u.x), u.y); }
@@ -70,9 +73,13 @@ void main(){
   vec2 d = (uv - uSun) * vec2(ar, 1.0);
   float r = length(d) / uSize;
   float glow = exp(-r * r * 6.0) * 0.9 + exp(-r * 4.0) * 0.35;
-  glow *= uGlow * (1.0 + uPulse * 0.12 * sin(uTime * 5.5)) * smoothstep(0.0, 0.14, uSun.y);
-  col = mix(col, uSunC, clamp(glow, 0.0, 0.95));
-  float disc = (1.0 - smoothstep(0.024, 0.03, length(d))) * uDisc * smoothstep(0.05, 0.16, uSun.y);
+  glow *= uGlow * uVis * (1.0 + uPulse * 0.12 * sin(uTime * 5.5));
+  // Luz propia de la portada: aparece con ella y se apaga con ella, independiente del sol
+  vec2 dc = (uv - uCov) * vec2(ar, 1.0);
+  float rc = length(dc);
+  float cglow = (exp(-rc * rc * 6.0) * 0.9 + exp(-rc * 4.0) * 0.35) * uCovGlow * (1.0 + uPulse * 0.12 * sin(uTime * 5.5));
+  col = mix(col, uSunC, clamp(glow + cglow, 0.0, 0.95));
+  float disc = (1.0 - smoothstep(0.024, 0.03, length(d))) * uDisc * uVis;
   col = mix(col, min(uSunC + 0.12, vec3(1.0)), disc);
   if (uStars > 0.0) {
     vec2 sp = floor(uv * uRes / 2.2);
@@ -103,7 +110,7 @@ void main(){
     const loc = gl.getAttribLocation(prog, "p");
     gl.enableVertexAttribArray(loc);
     gl.vertexAttribPointer(loc, 2, gl.FLOAT, false, 0, 0);
-    ["uRes", "uTime", "uTop", "uHor", "uSunC", "uSun", "uStars", "uGlow", "uDark", "uPulse", "uSize", "uDisc"].forEach((n) => { U[n] = gl.getUniformLocation(prog, n); });
+    ["uRes", "uTime", "uTop", "uHor", "uSunC", "uSun", "uStars", "uGlow", "uDark", "uPulse", "uSize", "uDisc", "uVis", "uCov", "uCovGlow"].forEach((n) => { U[n] = gl.getUniformLocation(prog, n); });
     resize();
     addEventListener("resize", resize);
     return true;
@@ -131,6 +138,9 @@ void main(){
     gl.uniform1f(U.uPulse, s.pulse);
     gl.uniform1f(U.uSize, s.size || 1);
     gl.uniform1f(U.uDisc, s.disc == null ? 1 : s.disc);
+    gl.uniform1f(U.uVis, s.vis == null ? 1 : s.vis);
+    gl.uniform2f(U.uCov, s.cov ? s.cov.x : 0.5, s.cov ? s.cov.y : 0.5);
+    gl.uniform1f(U.uCovGlow, s.covGlow || 0);
     gl.drawArrays(gl.TRIANGLES, 0, 3);
   }
   return { init, render, colorsAt, sunPos, css };
