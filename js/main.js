@@ -103,6 +103,9 @@
   function placeCover(T) {
     if (!activeCover) return;
     const { el, stage, side, p } = activeCover;
+    // El fade de salida sigue el progreso REAL del scroll: se completa siempre,
+    // a cualquier velocidad. El retraso suave (p) queda solo para la entrada.
+    const pr = activeCover.st ? activeCover.st.progress : p;
     const W = stage.clientWidth, H = stage.clientHeight;
     const r = stage.getBoundingClientRect();
     const half = el.offsetWidth / 2;
@@ -136,8 +139,9 @@
       cyFinal = Math.max(top, Math.min(bottom, mid));
     }
     const rise = smooth(p / 0.5);
-    // Al final del tramo la portada y el texto se desvanecen: el escenario se suelta vacío, sin corte
-    const out = reduce ? 0 : smooth((p - 0.86) / 0.14);
+    // Al final del tramo la portada y el texto se desvanecen: el escenario se suelta vacío, sin corte.
+    // Sale del progreso real, así el desvanecido llega a su fin aunque el scroll sea rapidísimo.
+    const out = reduce ? 0 : smooth((pr - 0.86) / 0.14);
     // En pantallas angostas la portada no cruza el texto: aparece en su sitio, de abajo a arriba apenas, y se aclara
     const cy = (narrow ? cyFinal + (1 - rise) * 70 : lerp(H + half + 24, cyFinal, rise)) - out * 20;
     const rot = (1 - rise) * (side === "left" ? -6 : 6) * (narrow ? 0.5 : 1);
@@ -206,15 +210,15 @@
     state.covGlow += (state.wantCov * (Sky.sunPos(state.T).night ? 0.75 : 1) - state.covGlow) * k;
     // Con una portada en escena el sol se atenúa y manda la luz de la portada.
     // En teléfonos, durante las listas, también baja para no competir con el texto.
-    const listDim = innerWidth < 900 && !activeCover && scrollY > 80 ? 0.6 : 1;
+    const listDim = innerWidth < 900 && (!activeCover || !activeCover.inside) && scrollY > 80 ? 0.6 : 1;
     const sunMul = (1 - 0.7 * state.covGlow) * listDim;
     if (glOn) Sky.render({ T: state.T, sun: { x: state.sun.x + mouse.x * 0.02, y: state.sun.y - mouse.y * 0.02 }, glow: state.glow * sunMul, pulse: state.pulse, time: t, size: 0.3, disc: sunMul, vis: state.vis, cov: state.cov, covGlow: state.covGlow });
   });
 
   // Revelado de líneas
   const reveal = (root) => {
+    if (reduce) return null;
     const lines = root.querySelectorAll(".line > span");
-    if (reduce) return { play() {}, reverse() {} };
     gsap.set(lines, { autoAlpha: 0, y: 36 });
     return gsap.to(lines, { autoAlpha: 1, y: 0, duration: 1.1, ease: "expo.out", stagger: 0.09, paused: true });
   };
@@ -233,6 +237,7 @@
   // Capítulos: cada portada sube desde el horizonte hasta su lugar mientras avanza la hora
   let prevT = 6.0;
   const chapterSTs = [];
+  const chapterCovers = [];
   chapters.forEach((sec, i) => {
     const a = albums[i];
     const pin = sec.querySelector(".chapter__pin");
@@ -241,9 +246,12 @@
     const side = a.side;
     const from = prevT, to = a.hour;
     prevT = a.hour;
+    // Las líneas del texto entran y salen atadas al scroll (scrub): a cualquier velocidad
+    // de scroll el texto se revela y se esfuma igual, nunca queda a medias.
     const tl = reveal(sec.querySelector(".stage__text"));
-    const cover = { el: sun, stage, side, hour: to, p: 0 };
-    const activate = (p) => { if (reduce) cover.p = p; activeCover = cover; };
+    if (tl) ScrollTrigger.create({ trigger: pin, start: "top 75%", end: "top 12%", animation: tl, scrub: 0.6 });
+    const cover = { el: sun, stage, side, hour: to, p: 0, inside: false };
+    const activate = (p) => { if (reduce) cover.p = p; activeCover = cover; cover.inside = true; };
     gsap.set(sun, { autoAlpha: 0 });
     // Antes del tramo (mientras la lista anterior pasa) la hora se queda quieta; la portada solo
     // existe mientras su tramo está activo, así el sol del cielo y la portada nunca se pisan.
@@ -256,14 +264,16 @@
       trigger: pin, start: "top top", end: "bottom bottom",
       // Al entrar la portada arranca desde su extremo (abajo si se baja, posada si se sube) y el ticker la
       // lleva suave hasta el progreso real: aunque el scroll entre de golpe, nunca aparece ya ubicada.
-      onEnter: (s) => { if (activeCover !== cover && !reduce) cover.p = 0; activate(s.progress); },
-      onEnterBack: (s) => { if (activeCover !== cover && !reduce) cover.p = 1; activate(s.progress); },
-      onLeave: () => { if (activeCover === cover) activeCover = null; setT(to); },
-      onLeaveBack: () => { if (activeCover === cover) activeCover = null; setT(from); },
+      onEnter: (s) => { if (!reduce) cover.p = 0; activate(s.progress); },
+      onEnterBack: (s) => { if (!reduce) cover.p = 1; activate(s.progress); },
+      // Al salir del tramo la portada sigue activa un momento: el ticker termina de hundirla
+      // (si se sube) o de apagar su luz. Nunca queda congelada a medias por un scroll veloz.
+      onLeave: () => { cover.inside = false; setT(to); },
+      onLeaveBack: () => { cover.inside = false; setT(from); },
       onUpdate: (s) => { activate(s.progress); setT(lerp(from, to, smooth(s.progress / 0.55))); },
     });
     chapterSTs.push({ st: cover.st, from, to });
-    ScrollTrigger.create({ trigger: pin, start: "top 40%", onEnter: () => tl.play(), onLeaveBack: () => tl.reverse() });
+    chapterCovers.push(cover);
     if (reduce) { activate(1); placeCover(to); activeCover = null; }
   });
   const finaleST = ScrollTrigger.create({
@@ -279,7 +289,6 @@
     return T;
   }
   addEventListener("resize", () => { if (activeCover) placeCover(state.T); });
-  window.__dbg = () => ({ cover: activeCover ? activeCover.el.closest(".chapter").id : null, p: activeCover ? activeCover.p : null, T: state.T, sun: state.sun, target: state.target });
   ScrollTrigger.create({ start: 80, onEnter: () => html.classList.add("has-scrolled"), onLeaveBack: () => html.classList.remove("has-scrolled") });
 
   // Loader: el reloj cuenta de 4:30 a 5:00 mientras cargan la fuente y la primera portada
@@ -294,10 +303,12 @@
     ScrollTrigger.refresh();
     const target = currentT();
     if (reduce) applyT(target); Tgoal = target; // el retraso suave del ticker la lleva hasta ahí
+    // Si el navegador restauró el scroll en mitad de un tramo, activar su portada: sube desde abajo
+    chapterCovers.forEach((c) => { if (!reduce && c.st.progress > 0 && c.st.progress < 1) { c.p = 0; activeCover = c; } });
     gsap.timeline()
       .to("#curtain", { autoAlpha: 0, duration: reduce ? 0.2 : 1.1, ease: "expo.inOut" })
       .add(() => { html.classList.remove("is-loading"); }, reduce ? 0 : "-=0.6")
-      .add(() => heroTl.play(), reduce ? 0 : "-=0.7");
+      .add(() => { if (heroTl) heroTl.play(); }, reduce ? 0 : "-=0.7");
   });
   setTimeout(() => { if (html.classList.contains("is-loading")) { count.progress(1); } }, 5000);
 
